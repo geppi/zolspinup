@@ -420,8 +420,10 @@ class ZpoolRpmManager(metaclass=Singleton):
         self.__last_wakeup: dict[str, int] = {}
         # The name of the file in sysfs controlling the runtime spindown
         # of disks was changed between kernel release 6.4 and 6.5.
-        major_release, minor_release = re.split('[.-]', platform.uname().release)[0:2]
-        if int(major_release) >= 6 and int(minor_release) >= 5:
+        major_release, minor_release = re.split('[.-]',
+                                                platform.uname().release)[0:2]
+        if (int(major_release) >= 7 or
+           (int(major_release) == 6 and int(minor_release) >= 5)):
             _log_zprpmmgr.info(
                 "Linux kernel version %s.%s, using "
                 "'manage_runtime_start_stop' spindown indicator.",
@@ -691,7 +693,8 @@ class ZpoolRpmManager(metaclass=Singleton):
             if self.__do_report:
                 eBPF_program = (ZpoolRpmManager.eBPF_resume_monitor +
                                 ZpoolRpmManager.eBPF_suspend_monitor)
-                self.__eBee = BPF(text=eBPF_program)
+                self.__eBee = BPF(text=eBPF_program,
+                                  cflags=["-fms-extensions", "-Wno-microsoft-anon-tag"])
                 self.__eBee['resume_probe'].open_ring_buffer(
                     self.__handle_resume_event
                 )
@@ -700,7 +703,8 @@ class ZpoolRpmManager(metaclass=Singleton):
                 )
             else:
                 eBPF_program = ZpoolRpmManager.eBPF_resume_monitor
-                self.__eBee = BPF(text=eBPF_program)
+                self.__eBee = BPF(text=eBPF_program,
+                                  cflags=["-fms-extensions", "-Wno-microsoft-anon-tag"])
                 self.__eBee['resume_probe'].open_ring_buffer(
                     self.__handle_resume_event
                 )
